@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logistics &amp; Transportation Finance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+--bg:#F5F5F7;--surface:#FFFFFF;--border:#E5E5EA;--border-light:#F2F2F7;
+--t1:#1D1D1F;--t2:#6E6E73;--t3:#AEAEB2;
+--blue:#0071E3;--blue-s:#EBF3FE;--green:#30D158;--green-s:#EAFAF0;
+--red:#FF3B30;--red-s:#FFF0EF;--orange:#FF9F0A;--orange-s:#FFF8EC;
+--purple:#BF5AF2;--purple-s:#F7EEFE;--teal:#32ADE6;--teal-s:#EBF7FD;
+--accent:#0071E3;--accent-grad:linear-gradient(135deg,#0071E3,#32ADE6);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--t1);font-size:13px;-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:220px;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-right:1px solid var(--border);position:fixed;height:100vh;display:flex;flex-direction:column;z-index:10}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 18px 16px}
+.logo-icon{width:32px;height:32px;border-radius:9px;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.logo-text{font-weight:700;font-size:14px;letter-spacing:-0.3px}
+.logo-text span{display:block;font-weight:400;font-size:10px;color:var(--t2);letter-spacing:0}
+.nav{flex:1;overflow-y:auto;padding:6px 12px}
+.nav-section{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);font-weight:700;padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--t2);font-weight:500;font-size:12.5px;margin-bottom:1px;transition:.15s}
+.nav-item:hover{background:var(--border-light);color:var(--t1)}
+.nav-item.active{background:var(--blue-s);color:var(--blue)}
+.nav-item svg{width:16px;height:16px;stroke-width:2}
+.side-foot{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.side-foot div{font-size:12px;font-weight:600}
+.side-foot div span{display:block;font-size:10px;color:var(--t2);font-weight:400}
+
+/* Main */
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column}
+.topbar{height:60px;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:9}
+.topbar h1{font-size:17px;font-weight:700;letter-spacing:-0.3px}
+.topbar .sub{font-size:12px;color:var(--t2);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.period-tabs{display:flex;background:var(--border-light);border-radius:8px;padding:3px}
+.period-tabs button{border:0;background:transparent;padding:5px 11px;border-radius:6px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--t2);cursor:pointer}
+.period-tabs button.active{background:#fff;color:var(--t1);box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.export-btn{background:var(--blue);color:#fff;border:0;padding:8px 15px;border-radius:9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.content{padding:20px 24px;max-width:1320px}
+
+/* Pages */
+.page{display:none}
+.page.active{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.breadcrumb{font-size:12px;color:var(--t2);margin-bottom:16px}
+.breadcrumb a{color:var(--blue);text-decoration:none;cursor:pointer}
+
+/* Grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.g31{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.g13{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:12px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;transition:.18s}
+.card:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.card-title{font-size:13.5px;font-weight:700}
+.card-sub{font-size:11px;color:var(--t2);margin-top:1px}
+
+/* KPI */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 15px;transition:.18s}
+.kpi:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.kpi-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:11px}
+.kpi-icon svg{width:18px;height:18px;stroke-width:2.2}
+.kpi-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.07em;color:var(--t3);font-weight:600}
+.kpi-value{font-size:23px;font-weight:700;letter-spacing:-0.5px;margin:3px 0 8px}
+.kpi-foot{display:flex;align-items:center;gap:7px}
+.pill{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:2px}
+.pill.up{background:var(--green-s);color:#1A9E42}
+.pill.down{background:var(--red-s);color:#CC2F26}
+.pill.warn{background:var(--orange-s);color:#C07500}
+.pill.neutral{background:var(--border-light);color:var(--t2)}
+.kpi-foot .vs{font-size:10.5px;color:var(--t3)}
+.ic-blue{background:linear-gradient(135deg,#0071E3,#32ADE6)}
+.ic-green{background:linear-gradient(135deg,#30D158,#24A148)}
+.ic-orange{background:linear-gradient(135deg,#FF9F0A,#E8860A)}
+.ic-purple{background:linear-gradient(135deg,#BF5AF2,#8E44AD)}
+.ic-red{background:linear-gradient(135deg,#FF3B30,#CC2F26)}
+.ic-teal{background:linear-gradient(135deg,#32ADE6,#0071E3)}
+
+/* Alerts */
+.alert{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:flex;gap:11px;align-items:flex-start}
+.alert-dot{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.alert-dot svg{width:15px;height:15px;stroke-width:2.3;color:#fff}
+.alert h4{font-size:13px;font-weight:600;margin-bottom:2px}
+.alert p{font-size:11.5px;color:var(--t2);line-height:1.4}
+
+/* Chart */
+.chart-wrap{position:relative;height:230px}
+.chart-wrap.sm{height:190px}
+.legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2);font-weight:500}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+/* Waterfall */
+.wf-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.wf-label{width:130px;font-size:12px;color:var(--t2);flex-shrink:0}
+.wf-track{flex:1;height:20px;background:var(--border-light);border-radius:5px;position:relative;overflow:hidden}
+.wf-fill{height:100%;border-radius:5px;display:flex;align-items:center;padding-left:8px}
+.wf-fill span{font-size:10.5px;font-weight:700;color:#fff}
+.wf-val{width:70px;text-align:right;font-size:12px;font-weight:700;flex-shrink:0}
+
+/* Progress */
+.pg-row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.pg-label{width:140px;font-size:12px;color:var(--t2);flex-shrink:0}
+.pg-track{flex:1;height:7px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.pg-fill{height:100%;border-radius:4px}
+.pg-val{width:52px;text-align:right;font-size:12px;font-weight:700;flex-shrink:0}
+
+/* Table */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;color:var(--t3);text-align:left;padding:9px 10px;border-bottom:1px solid var(--border-light)}
+th.r,td.r{text-align:right}
+td{font-size:12px;padding:10px;border-bottom:1px solid var(--border-light)}
+tr:hover td{background:var(--bg)}
+.cell-pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px}
+
+/* Mini stats */
+.mini{display:flex;border-top:1px solid var(--border-light);margin-top:14px;padding-top:12px}
+.mini div{flex:1;text-align:center}
+.mini .ml{font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--t3);font-weight:600}
+.mini .mv{font-size:18px;font-weight:700;margin-top:3px}
+
+/* Insight */
+.insight{border-radius:10px;padding:13px 15px;margin-top:12px}
+.insight.blue{background:var(--blue-s)}
+.insight.orange{background:var(--orange-s)}
+.insight.green{background:var(--green-s)}
+.insight.red{background:var(--red-s)}
+.insight h5{font-size:12.5px;font-weight:700;margin-bottom:3px}
+.insight p{font-size:12px;color:var(--t2);line-height:1.45}
+
+/* Drill cards */
+.drill{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.drill-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:.18s;position:relative}
+.drill-card:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07);transform:translateY(-1px)}
+.drill-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:12px}
+.drill-icon svg{width:22px;height:22px;stroke-width:2}
+.drill-card h3{font-size:14px;font-weight:700;margin-bottom:4px}
+.drill-card p{font-size:11.5px;color:var(--t2);line-height:1.4;margin-bottom:12px}
+.drill-mini{display:flex;gap:16px;border-top:1px solid var(--border-light);padding-top:10px}
+.drill-mini div{font-size:10px;color:var(--t3);text-transform:uppercase;font-weight:600}
+.drill-mini div b{display:block;font-size:14px;color:var(--t1);margin-top:2px}
+.arrow{position:absolute;top:18px;right:18px;color:var(--t3);font-size:16px;transition:.18s}
+.drill-card:hover .arrow{transform:translateX(3px);color:var(--blue)}
+
+.note-banner{background:var(--orange-s);border:1px solid #FCE3B8;border-radius:10px;padding:11px 15px;margin-bottom:16px;display:flex;gap:9px;align-items:center}
+.note-banner svg{width:16px;height:16px;color:#C07500;flex-shrink:0}
+.note-banner p{font-size:11.5px;color:#9A6200;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">
+<div class="logo-icon">L</div>
+<div class="logo-text">LogiFin<span>Finance Analytics</span></div>
+</div>
+<nav class="nav">
+<div class="nav-section">Main</div>
+<div class="nav-item active" onclick="showPage('overview',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview</div>
+<div class="nav-item" onclick="showPage('pnl',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>P&amp;L Analysis</div>
+<div class="nav-item" onclick="showPage('wc',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Working Capital</div>
+<div class="nav-item" onclick="showPage('bva',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Budget vs Actual</div>
+<div class="nav-item" onclick="showPage('cash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Cash Flow</div>
+<div class="nav-section">Analytics</div>
+<div class="nav-item" onclick="showPage('fleet',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Fleet &amp; Cost per KM</div>
+<div class="nav-item" onclick="showPage('route',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6a3 3 0 0 0 3-3V8"/></svg>Route Profitability</div>
+<div class="nav-item" onclick="showPage('warehouse',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V8l9-5 9 5v13"/><path d="M3 21h18M9 21v-6h6v6"/></svg>Warehousing &amp; Cost-to-Serve</div>
+<div class="nav-section">Reports</div>
+<div class="nav-item" onclick="showPage('capital',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Capital Returns</div>
+<div class="nav-item" onclick="showPage('ifrs',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>IFRS &amp; Compliance</div>
+</nav>
+<div class="side-foot">
+<div class="avatar">DM</div>
+<div>CA Darshan Majithia<span>Finance Manager</span></div>
+</div>
+</aside>
+
+<div class="main">
+<div class="topbar">
+<div>
+<h1 id="pgTitle">Overview</h1>
+<div class="sub" id="pgSub">Group financial summary, FY illustrative</div>
+</div>
+<div class="topbar-right">
+<div class="period-tabs">
+<button>WTD</button><button>MTD</button><button class="active">QTD</button><button>YTD</button>
+</div>
+<button class="export-btn">Export</button>
+</div>
+</div>
+
+<div class="content">
+
+<!-- OVERVIEW -->
+<div class="page active" id="overview">
+<div class="note-banner">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+<p>Portfolio learning model. All figures are illustrative sample data built to understand logistics finance cost structures and KPIs, not actual company results.</p>
+</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-label">Revenue</div><div class="kpi-value">AED 486.2M</div><div class="kpi-foot"><span class="pill up">▲ 9.4%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-label">EBITDA Margin</div><div class="kpi-value">17.8%</div><div class="kpi-foot"><span class="pill up">▲ 60 bps</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="kpi-label">Cost per KM</div><div class="kpi-value">AED 3.84</div><div class="kpi-foot"><span class="pill up">▼ 4.2%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">Fleet Utilisation</div><div class="kpi-value">81.6%</div><div class="kpi-foot"><span class="pill up">▲ 2.3 pts</span><span class="vs">vs PY</span></div></div>
+</div>
+
+<div class="g3" style="margin-bottom:18px">
+<div class="alert"><div class="alert-dot" style="background:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><h4>Fuel cost up 7.1% QoQ</h4><p>Diesel exposure pushing cost-per-km on long-haul routes. Hedge review flagged.</p></div></div>
+<div class="alert"><div class="alert-dot" style="background:var(--orange)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div><h4>DSO at 58 days</h4><p>3PL contract customers stretching payment terms. Collections focus needed.</p></div></div>
+<div class="alert"><div class="alert-dot" style="background:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div><h4>Empty-run ratio improved</h4><p>Backhaul matching cut empty kilometres to 16.2%, ahead of the 18% target.</p></div></div>
+</div>
+
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Revenue by Service Line</div><div class="card-sub">Illustrative, AED millions</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>Freight Transport</span><span><i style="background:#32ADE6"></i>Warehousing</span><span><i style="background:#30D158"></i>Freight Forwarding</span><span><i style="background:#FF9F0A"></i>Last Mile</span></div>
+<div class="chart-wrap"><canvas id="ovRevenue" role="img" aria-label="Quarterly revenue by service line"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Operating Cost Structure</div><div class="card-sub">As % of revenue</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>Fuel</span><span><i style="background:#FF9F0A"></i>Driver &amp; Labour</span><span><i style="background:#BF5AF2"></i>Maintenance</span><span><i style="background:#32ADE6"></i>Lease &amp; Depreciation</span><span><i style="background:#AEAEB2"></i>Other</span></div>
+<div class="chart-wrap"><canvas id="ovCost" role="img" aria-label="Operating cost structure donut"></canvas></div>
+</div>
+</div>
+
+<div class="drill">
+<div class="drill-card" onclick="showPage('fleet',document.querySelectorAll('.nav-item')[5])"><div class="drill-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3>Fleet &amp; Cost per KM</h3><p>Fuel, maintenance, utilisation and the full cost-per-kilometre bridge.</p><div class="drill-mini"><div>Cost/KM<b>AED 3.84</b></div><div>Utilisation<b>81.6%</b></div></div><span class="arrow">→</span></div>
+<div class="drill-card" onclick="showPage('route',document.querySelectorAll('.nav-item')[6])"><div class="drill-icon ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6a3 3 0 0 0 3-3V8"/></svg></div><h3>Route Profitability</h3><p>Margin and cost-to-serve by lane, with loss-making route detection.</p><div class="drill-mini"><div>Top Lane Margin<b>24.1%</b></div><div>Loss Lanes<b>3</b></div></div><span class="arrow">→</span></div>
+<div class="drill-card" onclick="showPage('warehouse',document.querySelectorAll('.nav-item')[7])"><div class="drill-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V8l9-5 9 5v13"/><path d="M3 21h18M9 21v-6h6v6"/></svg></div><h3>Warehousing &amp; Cost-to-Serve</h3><p>Storage cost per unit, throughput, and customer cost-to-serve view.</p><div class="drill-mini"><div>Cost/Unit<b>AED 6.20</b></div><div>Throughput<b>94.3%</b></div></div><span class="arrow">→</span></div>
+<div class="drill-card" onclick="showPage('wc',document.querySelectorAll('.nav-item')[2])"><div class="drill-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Working Capital</h3><p>DSO, DPO and cash conversion cycle across the contract base.</p><div class="drill-mini"><div>CCC<b>41 days</b></div><div>DSO<b>58 days</b></div></div><span class="arrow">→</span></div>
+<div class="drill-card" onclick="showPage('cash',document.querySelectorAll('.nav-item')[4])"><div class="drill-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div><h3>Cash Flow</h3><p>Operating, investing and free cash flow with capex on fleet renewal.</p><div class="drill-mini"><div>FCF<b>AED 38.4M</b></div><div>OCF<b>AED 71.2M</b></div></div><span class="arrow">→</span></div>
+<div class="drill-card" onclick="showPage('capital',document.querySelectorAll('.nav-item')[8])"><div class="drill-icon ic-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3>Capital Returns</h3><p>ROCE, RONA and DuPont decomposition for an asset-heavy fleet base.</p><div class="drill-mini"><div>ROCE<b>14.2%</b></div><div>RONA<b>11.8%</b></div></div><span class="arrow">→</span></div>
+</div>
+</div>
+
+<!-- P&L -->
+<div class="page" id="pnl">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › P&amp;L Analysis</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-label">Revenue</div><div class="kpi-value">AED 486.2M</div><div class="kpi-foot"><span class="pill up">▲ 9.4%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-label">Gross Profit</div><div class="kpi-value">AED 138.4M</div><div class="kpi-foot"><span class="pill up">▲ 7.1%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg></div><div class="kpi-label">EBITDA</div><div class="kpi-value">AED 86.5M</div><div class="kpi-foot"><span class="pill up">▲ 13.2%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg></div><div class="kpi-label">Net Margin</div><div class="kpi-value">8.9%</div><div class="kpi-foot"><span class="pill up">▲ 40 bps</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g31">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Revenue to Net Profit Bridge</div><div class="card-sub">Illustrative, AED millions</div></div></div>
+<div class="wf-row"><div class="wf-label">Revenue</div><div class="wf-track"><div class="wf-fill" style="width:100%;background:#0071E3"><span>486.2</span></div></div><div class="wf-val" style="color:#0071E3">486.2</div></div>
+<div class="wf-row"><div class="wf-label">Direct Op Cost</div><div class="wf-track"><div class="wf-fill" style="width:71.5%;background:#FF3B30"><span>-347.8</span></div></div><div class="wf-val" style="color:#CC2F26">-347.8</div></div>
+<div class="wf-row"><div class="wf-label">Gross Profit</div><div class="wf-track"><div class="wf-fill" style="width:28.5%;background:#30D158"><span>138.4</span></div></div><div class="wf-val" style="color:#1A9E42">138.4</div></div>
+<div class="wf-row"><div class="wf-label">Overheads</div><div class="wf-track"><div class="wf-fill" style="width:10.7%;background:#FF9F0A"><span>-51.9</span></div></div><div class="wf-val" style="color:#C07500">-51.9</div></div>
+<div class="wf-row"><div class="wf-label">EBITDA</div><div class="wf-track"><div class="wf-fill" style="width:17.8%;background:#32ADE6"><span>86.5</span></div></div><div class="wf-val" style="color:#0071E3">86.5</div></div>
+<div class="wf-row"><div class="wf-label">D&amp;A + Interest</div><div class="wf-track"><div class="wf-fill" style="width:8.9%;background:#BF5AF2"><span>-43.3</span></div></div><div class="wf-val" style="color:#8E44AD">-43.3</div></div>
+<div class="wf-row"><div class="wf-label">Net Profit</div><div class="wf-track"><div class="wf-fill" style="width:8.9%;background:#30D158"><span>43.2</span></div></div><div class="wf-val" style="color:#1A9E42">43.2</div></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Margin by Service Line</div></div></div>
+<div class="chart-wrap"><canvas id="pnlMargin" role="img" aria-label="Margin by service line"></canvas></div>
+<div class="mini"><div><div class="ml">Best</div><div class="mv" style="color:#1A9E42">Forwarding</div></div><div><div class="ml">Weakest</div><div class="mv" style="color:#CC2F26">Last Mile</div></div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Service Line P&amp;L Detail</div><div class="card-sub">Illustrative, AED millions</div></div></div>
+<table>
+<thead><tr><th>Service Line</th><th class="r">Revenue</th><th class="r">Direct Cost</th><th class="r">Gross Profit</th><th class="r">GP %</th><th class="r">YoY</th></tr></thead>
+<tbody>
+<tr><td>Freight Transport (FTL/LTL)</td><td class="r">228.4</td><td class="r">168.2</td><td class="r">60.2</td><td class="r">26.4%</td><td class="r"><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">+6.8%</span></td></tr>
+<tr><td>Warehousing &amp; Storage</td><td class="r">104.7</td><td class="r">71.3</td><td class="r">33.4</td><td class="r">31.9%</td><td class="r"><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">+9.2%</span></td></tr>
+<tr><td>Freight Forwarding</td><td class="r">86.1</td><td class="r">57.9</td><td class="r">28.2</td><td class="r">32.8%</td><td class="r"><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">+11.4%</span></td></tr>
+<tr><td>Last Mile &amp; Distribution</td><td class="r">67.0</td><td class="r">50.4</td><td class="r">16.6</td><td class="r">24.8%</td><td class="r"><span class="cell-pill" style="background:var(--red-s);color:#CC2F26">-2.1%</span></td></tr>
+</tbody>
+</table>
+<div class="insight blue"><h5>Mix observation</h5><p>Freight forwarding and warehousing carry the strongest margins because they are asset-light or yield-driven. Last mile is margin-dilutive on a cost-to-serve basis and is the clearest optimisation target.</p></div>
+</div>
+</div>
+
+<!-- WORKING CAPITAL -->
+<div class="page" id="wc">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Working Capital</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">DSO</div><div class="kpi-value">58 days</div><div class="kpi-foot"><span class="pill warn">▲ 4 days</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">DPO</div><div class="kpi-value">47 days</div><div class="kpi-foot"><span class="pill up">▲ 3 days</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">DIO (Consumables)</div><div class="kpi-value">30 days</div><div class="kpi-foot"><span class="pill neutral">flat</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-label">Cash Conversion Cycle</div><div class="kpi-value">41 days</div><div class="kpi-foot"><span class="pill warn">▲ 1 day</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">DSO / DPO / CCC Trend</div><div class="card-sub">Rolling, days</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>DSO</span><span><i style="background:#30D158"></i>DPO</span><span><i style="background:#BF5AF2"></i>CCC</span></div>
+<div class="chart-wrap"><canvas id="wcTrend" role="img" aria-label="Working capital ratio trend"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">AR Ageing</div><div class="card-sub">Illustrative, AED millions</div></div></div>
+<div class="chart-wrap"><canvas id="wcAging" role="img" aria-label="AR ageing buckets"></canvas></div>
+<div class="mini"><div><div class="ml">Total AR</div><div class="mv">77.4</div></div><div><div class="ml">&gt;90 days</div><div class="mv" style="color:#CC2F26">9.1</div></div><div><div class="ml">% Current</div><div class="mv" style="color:#1A9E42">62%</div></div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Top Contract Customers, Receivables</div></div></div>
+<table>
+<thead><tr><th>Customer Segment</th><th class="r">AR Balance</th><th class="r">Avg Days</th><th class="r">Terms</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Retail Distribution Contracts</td><td class="r">22.6</td><td class="r">61</td><td class="r">45</td><td><span class="cell-pill" style="background:var(--orange-s);color:#C07500">Over terms</span></td></tr>
+<tr><td>E-commerce Fulfilment</td><td class="r">18.3</td><td class="r">52</td><td class="r">60</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">On terms</span></td></tr>
+<tr><td>Industrial / Project Freight</td><td class="r">16.9</td><td class="r">74</td><td class="r">60</td><td><span class="cell-pill" style="background:var(--orange-s);color:#C07500">Over terms</span></td></tr>
+<tr><td>FMCG Warehousing</td><td class="r">12.1</td><td class="r">44</td><td class="r">45</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">On terms</span></td></tr>
+<tr><td>Spot / Ad-hoc</td><td class="r">7.5</td><td class="r">38</td><td class="r">30</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">On terms</span></td></tr>
+</tbody>
+</table>
+<div class="insight orange"><h5>Collections focus</h5><p>Industrial and project freight customers are stretching beyond 60-day terms, lifting group DSO to 58 days. A structured collections cadence on these two segments would release roughly AED 9M to 11M of trapped working capital.</p></div>
+</div>
+</div>
+
+<!-- BUDGET VS ACTUAL -->
+<div class="page" id="bva">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Budget vs Actual</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-label">Revenue vs Budget</div><div class="kpi-value">+2.4%</div><div class="kpi-foot"><span class="pill up">▲ AED 11.4M</span><span class="vs">favourable</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-label">EBITDA vs Budget</div><div class="kpi-value">+1.1%</div><div class="kpi-foot"><span class="pill up">▲ AED 0.9M</span><span class="vs">favourable</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div><div class="kpi-label">Fuel vs Budget</div><div class="kpi-value">+6.8%</div><div class="kpi-foot"><span class="pill down">▲ AED 4.1M</span><span class="vs">adverse</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">Forecast Accuracy</div><div class="kpi-value">96.2%</div><div class="kpi-foot"><span class="pill up">▲ 1.4 pts</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Revenue: Budget vs Actual</div><div class="card-sub">By quarter, AED millions</div></div></div>
+<div class="legend"><span><i style="background:#AEAEB2"></i>Budget</span><span><i style="background:#0071E3"></i>Actual</span></div>
+<div class="chart-wrap"><canvas id="bvaRev" role="img" aria-label="Revenue budget vs actual"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Cost Line Variance</div><div class="card-sub">Actual vs budget</div></div></div>
+<div class="pg-row"><div class="pg-label">Fuel</div><div class="pg-track"><div class="pg-fill" style="width:88%;background:#FF3B30"></div></div><div class="pg-val" style="color:#CC2F26">+6.8%</div></div>
+<div class="pg-row"><div class="pg-label">Driver &amp; Labour</div><div class="pg-track"><div class="pg-fill" style="width:54%;background:#FF9F0A"></div></div><div class="pg-val" style="color:#C07500">+2.1%</div></div>
+<div class="pg-row"><div class="pg-label">Maintenance</div><div class="pg-track"><div class="pg-fill" style="width:42%;background:#30D158"></div></div><div class="pg-val" style="color:#1A9E42">-1.4%</div></div>
+<div class="pg-row"><div class="pg-label">Tolls &amp; Permits</div><div class="pg-track"><div class="pg-fill" style="width:60%;background:#FF9F0A"></div></div><div class="pg-val" style="color:#C07500">+3.0%</div></div>
+<div class="pg-row"><div class="pg-label">Warehousing</div><div class="pg-track"><div class="pg-fill" style="width:38%;background:#30D158"></div></div><div class="pg-val" style="color:#1A9E42">-2.2%</div></div>
+<div class="pg-row"><div class="pg-label">Insurance</div><div class="pg-track"><div class="pg-fill" style="width:46%;background:#30D158"></div></div><div class="pg-val" style="color:#1A9E42">-0.8%</div></div>
+<div class="insight red"><h5>Key adverse driver</h5><p>Fuel is the dominant variance at AED 4.1M adverse, driven by diesel price movement on long-haul lanes. Maintenance and warehousing favourability partly offsets, holding EBITDA variance to a modest favourable position.</p></div>
+</div>
+</div>
+</div>
+
+<!-- CASH FLOW -->
+<div class="page" id="cash">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Cash Flow</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-label">Operating Cash Flow</div><div class="kpi-value">AED 71.2M</div><div class="kpi-foot"><span class="pill up">▲ 8.6%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div><div class="kpi-label">Investing Cash Flow</div><div class="kpi-value">-AED 32.8M</div><div class="kpi-foot"><span class="pill neutral">Fleet capex</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-label">Free Cash Flow</div><div class="kpi-value">AED 38.4M</div><div class="kpi-foot"><span class="pill up">▲ 5.1%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-label">FCF Conversion</div><div class="kpi-value">44.4%</div><div class="kpi-foot"><span class="pill up">▲ 2.0 pts</span><span class="vs">of EBITDA</span></div></div>
+</div>
+<div class="g31">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Cash Flow Bridge</div><div class="card-sub">Illustrative, AED millions</div></div></div>
+<div class="wf-row"><div class="wf-label">EBITDA</div><div class="wf-track"><div class="wf-fill" style="width:100%;background:#0071E3"><span>86.5</span></div></div><div class="wf-val" style="color:#0071E3">86.5</div></div>
+<div class="wf-row"><div class="wf-label">WC Movement</div><div class="wf-track"><div class="wf-fill" style="width:9%;background:#FF3B30"><span>-7.8</span></div></div><div class="wf-val" style="color:#CC2F26">-7.8</div></div>
+<div class="wf-row"><div class="wf-label">Tax &amp; Interest</div><div class="wf-track"><div class="wf-fill" style="width:8.7%;background:#FF9F0A"><span>-7.5</span></div></div><div class="wf-val" style="color:#C07500">-7.5</div></div>
+<div class="wf-row"><div class="wf-label">Operating CF</div><div class="wf-track"><div class="wf-fill" style="width:82%;background:#30D158"><span>71.2</span></div></div><div class="wf-val" style="color:#1A9E42">71.2</div></div>
+<div class="wf-row"><div class="wf-label">Fleet Capex</div><div class="wf-track"><div class="wf-fill" style="width:30%;background:#BF5AF2"><span>-28.4</span></div></div><div class="wf-val" style="color:#8E44AD">-28.4</div></div>
+<div class="wf-row"><div class="wf-label">Other Capex</div><div class="wf-track"><div class="wf-fill" style="width:4.6%;background:#BF5AF2"><span>-4.4</span></div></div><div class="wf-val" style="color:#8E44AD">-4.4</div></div>
+<div class="wf-row"><div class="wf-label">Free Cash Flow</div><div class="wf-track"><div class="wf-fill" style="width:44%;background:#30D158"><span>38.4</span></div></div><div class="wf-val" style="color:#1A9E42">38.4</div></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Capex vs Depreciation</div><div class="card-sub">Fleet renewal cycle</div></div></div>
+<div class="legend"><span><i style="background:#BF5AF2"></i>Capex</span><span><i style="background:#AEAEB2"></i>Depreciation</span></div>
+<div class="chart-wrap sm"><canvas id="cashCapex" role="img" aria-label="Capex vs depreciation"></canvas></div>
+<div class="mini"><div><div class="ml">Capex/Dep</div><div class="mv">1.16x</div></div><div><div class="ml">Fleet Age</div><div class="mv">4.2 yrs</div></div></div>
+</div>
+</div>
+<div class="insight blue"><h5>Asset intensity note</h5><p>Fleet capex running slightly ahead of depreciation reflects an active renewal cycle. This is normal for asset-heavy logistics and supports lower maintenance cost and better fuel efficiency per kilometre over time.</p></div>
+</div>
+
+<!-- FLEET -->
+<div class="page" id="fleet">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Fleet &amp; Cost per KM</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="kpi-label">Cost per KM</div><div class="kpi-value">AED 3.84</div><div class="kpi-foot"><span class="pill up">▼ 4.2%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">Fleet Utilisation</div><div class="kpi-value">81.6%</div><div class="kpi-foot"><span class="pill up">▲ 2.3 pts</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="kpi-label">Empty-Run Ratio</div><div class="kpi-value">16.2%</div><div class="kpi-foot"><span class="pill up">▼ 1.8 pts</span><span class="vs">vs target</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg></div><div class="kpi-label">Fuel Cost % Revenue</div><div class="kpi-value">21.4%</div><div class="kpi-foot"><span class="pill warn">▲ 90 bps</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Cost per KM Bridge</div><div class="card-sub">Components, AED per km</div></div></div>
+<div class="wf-row"><div class="wf-label">Fuel</div><div class="wf-track"><div class="wf-fill" style="width:42%;background:#0071E3"><span>1.61</span></div></div><div class="wf-val" style="color:#0071E3">1.61</div></div>
+<div class="wf-row"><div class="wf-label">Driver</div><div class="wf-track"><div class="wf-fill" style="width:24%;background:#FF9F0A"><span>0.92</span></div></div><div class="wf-val" style="color:#C07500">0.92</div></div>
+<div class="wf-row"><div class="wf-label">Maintenance</div><div class="wf-track"><div class="wf-fill" style="width:14%;background:#BF5AF2"><span>0.54</span></div></div><div class="wf-val" style="color:#8E44AD">0.54</div></div>
+<div class="wf-row"><div class="wf-label">Lease / Dep</div><div class="wf-track"><div class="wf-fill" style="width:13%;background:#32ADE6"><span>0.50</span></div></div><div class="wf-val" style="color:#0071E3">0.50</div></div>
+<div class="wf-row"><div class="wf-label">Tyres / Other</div><div class="wf-track"><div class="wf-fill" style="width:7%;background:#AEAEB2"><span>0.27</span></div></div><div class="wf-val" style="color:#6E6E73">0.27</div></div>
+<div class="insight blue"><h5>Lever map</h5><p>Fuel and driver cost are 66% of cost-per-km, so utilisation, backhaul matching and route optimisation move the needle most. Maintenance is controllable through fleet renewal and preventive scheduling.</p></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Utilisation vs Cost per KM</div><div class="card-sub">Monthly, inverse relationship</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>Utilisation %</span><span><i style="background:#FF9F0A"></i>Cost/KM</span></div>
+<div class="chart-wrap"><canvas id="fleetTrend" role="img" aria-label="Utilisation versus cost per km"></canvas></div>
+</div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Fleet Segment Performance</div></div></div>
+<table>
+<thead><tr><th>Vehicle Class</th><th class="r">Units</th><th class="r">Utilisation</th><th class="r">Cost/KM</th><th class="r">Avg Age</th><th class="r">Maint % Asset</th></tr></thead>
+<tbody>
+<tr><td>Heavy Trucks (40T)</td><td class="r">62</td><td class="r">84.1%</td><td class="r">4.62</td><td class="r">4.8 yrs</td><td class="r">3.8%</td></tr>
+<tr><td>Medium Trucks (12T)</td><td class="r">88</td><td class="r">82.3%</td><td class="r">3.41</td><td class="r">3.9 yrs</td><td class="r">3.1%</td></tr>
+<tr><td>Light Commercial Vans</td><td class="r">134</td><td class="r">79.6%</td><td class="r">2.78</td><td class="r">3.2 yrs</td><td class="r">2.6%</td></tr>
+<tr><td>Refrigerated Units</td><td class="r">28</td><td class="r">76.4%</td><td class="r">5.18</td><td class="r">5.4 yrs</td><td class="r">5.1%</td></tr>
+</tbody>
+</table>
+<div class="insight orange"><h5>Refrigerated fleet watch</h5><p>Reefer units show the lowest utilisation, highest cost-per-km and highest maintenance ratio due to age. These are the priority candidates in the next renewal cycle to bring blended cost-per-km down.</p></div>
+</div>
+</div>
+
+<!-- ROUTE -->
+<div class="page" id="route">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Route Profitability</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg></div><div class="kpi-label">Best Lane Margin</div><div class="kpi-value">24.1%</div><div class="kpi-foot"><span class="pill up">Dubai–Riyadh</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div><div class="kpi-label">Loss-Making Lanes</div><div class="kpi-value">3</div><div class="kpi-foot"><span class="pill down">of 18 lanes</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-label">Avg Load Factor</div><div class="kpi-value">78.9%</div><div class="kpi-foot"><span class="pill up">▲ 1.6 pts</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/></svg></div><div class="kpi-label">Revenue per Trip</div><div class="kpi-value">AED 4,820</div><div class="kpi-foot"><span class="pill up">▲ 3.4%</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g31">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Lane Margin Ranking</div><div class="card-sub">Contribution margin %</div></div></div>
+<div class="chart-wrap"><canvas id="routeMargin" role="img" aria-label="Lane margin ranking"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Load Factor Distribution</div></div></div>
+<div class="chart-wrap sm"><canvas id="routeLoad" role="img" aria-label="Load factor distribution"></canvas></div>
+<div class="mini"><div><div class="ml">&gt;85% Load</div><div class="mv" style="color:#1A9E42">7 lanes</div></div><div><div class="ml">&lt;60% Load</div><div class="mv" style="color:#CC2F26">4 lanes</div></div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Lane Profitability Detail</div><div class="card-sub">Illustrative</div></div></div>
+<table>
+<thead><tr><th>Lane</th><th class="r">Trips</th><th class="r">Rev/Trip</th><th class="r">Cost/Trip</th><th class="r">Margin %</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Dubai – Riyadh</td><td class="r">1,240</td><td class="r">6,180</td><td class="r">4,690</td><td class="r">24.1%</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">Strong</span></td></tr>
+<tr><td>Jebel Ali – Abu Dhabi</td><td class="r">2,860</td><td class="r">2,940</td><td class="r">2,310</td><td class="r">21.4%</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">Strong</span></td></tr>
+<tr><td>Dubai – Dammam</td><td class="r">980</td><td class="r">5,640</td><td class="r">4,560</td><td class="r">19.1%</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">Healthy</span></td></tr>
+<tr><td>Sharjah – Muscat</td><td class="r">410</td><td class="r">7,120</td><td class="r">6,890</td><td class="r">3.2%</td><td><span class="cell-pill" style="background:var(--orange-s);color:#C07500">Marginal</span></td></tr>
+<tr><td>Dubai – Doha (via KSA)</td><td class="r">240</td><td class="r">8,400</td><td class="r">8,760</td><td class="r">-4.3%</td><td><span class="cell-pill" style="background:var(--red-s);color:#CC2F26">Loss</span></td></tr>
+<tr><td>Al Ain – Fujairah</td><td class="r">320</td><td class="r">2,180</td><td class="r">2,290</td><td class="r">-5.0%</td><td><span class="cell-pill" style="background:var(--red-s);color:#CC2F26">Loss</span></td></tr>
+</tbody>
+</table>
+<div class="insight red"><h5>Action: loss-making lanes</h5><p>Three lanes run negative on a fully-loaded cost-to-serve basis, driven by low backhaul availability and high empty-run kilometres. Options: re-price, find backhaul partners, or exit. Combined drag is roughly AED 1.6M annually.</p></div>
+</div>
+</div>
+
+<!-- WAREHOUSE -->
+<div class="page" id="warehouse">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Warehousing &amp; Cost-to-Serve</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V8l9-5 9 5v13"/><path d="M3 21h18M9 21v-6h6v6"/></svg></div><div class="kpi-label">Storage Cost / Unit</div><div class="kpi-value">AED 6.20</div><div class="kpi-foot"><span class="pill up">▼ 3.1%</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="kpi-label">Throughput Rate</div><div class="kpi-value">94.3%</div><div class="kpi-foot"><span class="pill up">▲ 1.9 pts</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg></div><div class="kpi-label">Space Utilisation</div><div class="kpi-value">87.2%</div><div class="kpi-foot"><span class="pill up">▲ 3.4 pts</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 7h-9M14 17H5M17 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0zM7 7a3 3 0 1 0-6 0 3 3 0 0 0 6 0z"/></svg></div><div class="kpi-label">Pick Accuracy</div><div class="kpi-value">99.4%</div><div class="kpi-foot"><span class="pill up">▲ 30 bps</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">Cost-to-Serve by Customer Segment</div><div class="card-sub">AED per order, blended</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>Transport</span><span><i style="background:#BF5AF2"></i>Warehousing</span><span><i style="background:#FF9F0A"></i>Handling &amp; Admin</span></div>
+<div class="chart-wrap"><canvas id="whCostServe" role="img" aria-label="Cost to serve by segment"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Warehouse Cost Mix</div></div></div>
+<div class="legend"><span><i style="background:#32ADE6"></i>Rent (IFRS 16)</span><span><i style="background:#FF9F0A"></i>Labour</span><span><i style="background:#BF5AF2"></i>Equipment</span><span><i style="background:#AEAEB2"></i>Utilities/Other</span></div>
+<div class="chart-wrap"><canvas id="whMix" role="img" aria-label="Warehouse cost mix"></canvas></div>
+</div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Customer Cost-to-Serve Detail</div></div></div>
+<table>
+<thead><tr><th>Customer Segment</th><th class="r">Orders</th><th class="r">Rev/Order</th><th class="r">Cost-to-Serve</th><th class="r">Margin %</th><th>Profitability</th></tr></thead>
+<tbody>
+<tr><td>E-commerce Fulfilment</td><td class="r">182,400</td><td class="r">38.4</td><td class="r">29.1</td><td class="r">24.2%</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">High</span></td></tr>
+<tr><td>FMCG Distribution</td><td class="r">94,200</td><td class="r">62.0</td><td class="r">47.8</td><td class="r">22.9%</td><td><span class="cell-pill" style="background:var(--green-s);color:#1A9E42">High</span></td></tr>
+<tr><td>Retail Replenishment</td><td class="r">61,800</td><td class="r">71.5</td><td class="r">59.2</td><td class="r">17.2%</td><td><span class="cell-pill" style="background:var(--orange-s);color:#C07500">Medium</span></td></tr>
+<tr><td>Industrial / Spare Parts</td><td class="r">12,600</td><td class="r">148.0</td><td class="r">134.6</td><td class="r">9.1%</td><td><span class="cell-pill" style="background:var(--red-s);color:#CC2F26">Low</span></td></tr>
+</tbody>
+</table>
+<div class="insight blue"><h5>Cost-to-serve insight</h5><p>High-volume e-commerce and FMCG carry the best margins because fixed warehouse cost spreads over more orders. Low-volume industrial customers absorb disproportionate handling and admin cost. A minimum-order or surcharge model would lift blended margin.</p></div>
+</div>
+</div>
+
+<!-- CAPITAL RETURNS -->
+<div class="page" id="capital">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › Capital Returns</div>
+<div class="g4">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-label">ROCE</div><div class="kpi-value">14.2%</div><div class="kpi-foot"><span class="pill up">▲ 80 bps</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-label">RONA</div><div class="kpi-value">11.8%</div><div class="kpi-foot"><span class="pill up">▲ 50 bps</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-label">ROE</div><div class="kpi-value">18.6%</div><div class="kpi-foot"><span class="pill up">▲ 1.1 pts</span><span class="vs">vs PY</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/></svg></div><div class="kpi-label">Asset Turnover</div><div class="kpi-value">1.34x</div><div class="kpi-foot"><span class="pill up">▲ 0.06x</span><span class="vs">vs PY</span></div></div>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">DuPont Decomposition</div><div class="card-sub">ROE build-up</div></div></div>
+<div class="wf-row"><div class="wf-label">Net Margin</div><div class="wf-track"><div class="wf-fill" style="width:45%;background:#0071E3"><span>8.9%</span></div></div><div class="wf-val" style="color:#0071E3">8.9%</div></div>
+<div class="wf-row"><div class="wf-label">Asset Turnover</div><div class="wf-track"><div class="wf-fill" style="width:67%;background:#32ADE6"><span>1.34x</span></div></div><div class="wf-val" style="color:#0071E3">1.34x</div></div>
+<div class="wf-row"><div class="wf-label">Equity Multiplier</div><div class="wf-track"><div class="wf-fill" style="width:78%;background:#BF5AF2"><span>1.56x</span></div></div><div class="wf-val" style="color:#8E44AD">1.56x</div></div>
+<div class="wf-row"><div class="wf-label">= ROE</div><div class="wf-track"><div class="wf-fill" style="width:93%;background:#30D158"><span>18.6%</span></div></div><div class="wf-val" style="color:#1A9E42">18.6%</div></div>
+<div class="insight blue"><h5>Read</h5><p>Returns are driven by asset turnover and moderate leverage rather than thin transport margins. In asset-heavy logistics, sweating the fleet (utilisation) is the primary ROCE lever.</p></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">ROCE Trend vs WACC</div><div class="card-sub">Value creation spread</div></div></div>
+<div class="legend"><span><i style="background:#0071E3"></i>ROCE</span><span><i style="background:#FF3B30"></i>WACC</span></div>
+<div class="chart-wrap"><canvas id="capRoce" role="img" aria-label="ROCE versus WACC"></canvas></div>
+<div class="mini"><div><div class="ml">Spread</div><div class="mv" style="color:#1A9E42">+5.1 pts</div></div><div><div class="ml">Capital Employed</div><div class="mv">609M</div></div></div>
+</div>
+</div>
+</div>
+
+<!-- IFRS -->
+<div class="page" id="ifrs">
+<div class="breadcrumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-item')[0])">Overview</a> › IFRS &amp; Compliance</div>
+<div class="g3">
+<div class="kpi"><div class="kpi-icon ic-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div><div class="kpi-label">IFRS 16 ROU Assets</div><div class="kpi-value">AED 142.6M</div><div class="kpi-foot"><span class="pill neutral">Fleet + Warehouse</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="kpi-label">Lease Liabilities</div><div class="kpi-value">AED 138.9M</div><div class="kpi-foot"><span class="pill neutral">Current + Non-current</span></div></div>
+<div class="kpi"><div class="kpi-icon ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="kpi-label">VAT Compliance</div><div class="kpi-value">On time</div><div class="kpi-foot"><span class="pill up">100% filings</span></div></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Applicable Standards</div><div class="card-sub">Logistics and transportation focus</div></div></div>
+<table>
+<thead><tr><th>Standard</th><th>Application in Logistics</th><th>Key Judgement</th></tr></thead>
+<tbody>
+<tr><td><b>IFRS 16</b></td><td>Fleet leases, warehouse and yard leases recognised as right-of-use assets</td><td>Lease term, discount rate, extension options</td></tr>
+<tr><td><b>IFRS 15</b></td><td>Freight revenue recognised over transit (over time) vs at delivery</td><td>Performance obligation, in-transit cut-off</td></tr>
+<tr><td><b>IAS 16</b></td><td>Owned fleet and handling equipment, componentised depreciation</td><td>Useful life, residual value, major overhaul</td></tr>
+<tr><td><b>IAS 36</b></td><td>Impairment of route CGUs and ageing reefer fleet</td><td>Recoverable amount, value-in-use</td></tr>
+<tr><td><b>IAS 37</b></td><td>Provisions for vehicle damage claims and onerous lanes</td><td>Probability, reliable estimate</td></tr>
+</tbody>
+</table>
+</div>
+<div class="g2">
+<div class="card">
+<div class="card-head"><div><div class="card-title">IFRS 16 Lease Maturity</div><div class="card-sub">Liability profile, AED millions</div></div></div>
+<div class="chart-wrap sm"><canvas id="ifrsLease" role="img" aria-label="Lease maturity profile"></canvas></div>
+</div>
+<div class="card">
+<div class="card-head"><div><div class="card-title">Revenue Recognition Split</div><div class="card-sub">IFRS 15 timing</div></div></div>
+<div class="pg-row"><div class="pg-label">Over time (transit)</div><div class="pg-track"><div class="pg-fill" style="width:64%;background:#0071E3"></div></div><div class="pg-val">64%</div></div>
+<div class="pg-row"><div class="pg-label">Point in time</div><div class="pg-track"><div class="pg-fill" style="width:28%;background:#32ADE6"></div></div><div class="pg-val">28%</div></div>
+<div class="pg-row"><div class="pg-label">Storage (over time)</div><div class="pg-track"><div class="pg-fill" style="width:8%;background:#BF5AF2"></div></div><div class="pg-val">8%</div></div>
+<div class="insight orange"><h5>IFRS 15 judgement</h5><p>Freight in transit at period end requires recognising revenue to the stage of completion of the journey. The in-transit cut-off is the most common audit focus and a frequent source of revenue misstatement in logistics.</p></div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const fmtAed=v=>'AED '+v;
+const C={blue:'#0071E3',teal:'#32ADE6',green:'#30D158',orange:'#FF9F0A',purple:'#BF5AF2',red:'#FF3B30',grey:'#AEAEB2'};
+Chart.defaults.color='#AEAEB2';
+Chart.defaults.borderColor='#F2F2F7';
+Chart.defaults.font.family="'Figtree', sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.plugins.legend.display=false;
+
+const chartsBuilt={};
+const noGridX={grid:{display:false},ticks:{font:{size:10}}};
+const yGrid={grid:{color:'#F2F2F7'},ticks:{font:{size:10}}};
+
+function build(id){
+if(chartsBuilt[id])return;chartsBuilt[id]=true;
+if(id==='overview'){
+new Chart(ovRevenue,{type:'bar',data:{labels:['Q1','Q2','Q3','Q4'],datasets:[
+{label:'Freight',data:[52.1,55.8,58.2,62.3],backgroundColor:C.blue,borderRadius:4,borderSkipped:false},
+{label:'Warehousing',data:[24.2,25.9,26.8,27.8],backgroundColor:C.teal,borderRadius:4,borderSkipped:false},
+{label:'Forwarding',data:[19.8,21.1,22.4,22.8],backgroundColor:C.green,borderRadius:4,borderSkipped:false},
+{label:'Last Mile',data:[15.2,16.1,17.3,18.4],backgroundColor:C.orange,borderRadius:4,borderSkipped:false}]},
+options:{responsive:true,maintainAspectRatio:false,scales:{x:{...noGridX,stacked:true},y:{...yGrid,stacked:true}}}});
+new Chart(ovCost,{type:'doughnut',data:{labels:['Fuel','Driver & Labour','Maintenance','Lease & Dep','Other'],datasets:[{data:[21.4,18.2,8.4,9.1,14.3],backgroundColor:[C.blue,C.orange,C.purple,C.teal,C.grey],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%'}});
+}
+if(id==='pnl'){
+new Chart(pnlMargin,{type:'bar',data:{labels:['Freight','Warehousing','Forwarding','Last Mile'],datasets:[{data:[26.4,31.9,32.8,24.8],backgroundColor:[C.blue,C.teal,C.green,C.orange],borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{...yGrid},y:noGridX}}});
+}
+if(id==='wc'){
+new Chart(wcTrend,{type:'line',data:{labels:['Q1','Q2','Q3','Q4'],datasets:[
+{label:'DSO',data:[54,55,57,58],borderColor:C.blue,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.blue},
+{label:'DPO',data:[44,45,46,47],borderColor:C.green,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.green},
+{label:'CCC',data:[40,40,41,41],borderColor:C.purple,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.purple}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+new Chart(wcAging,{type:'bar',data:{labels:['Current','1-30','31-60','61-90','>90'],datasets:[{data:[48.0,12.4,5.1,2.8,9.1],backgroundColor:[C.green,C.teal,C.orange,C.orange,C.red],borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+}
+if(id==='bva'){
+new Chart(bvaRev,{type:'bar',data:{labels:['Q1','Q2','Q3','Q4'],datasets:[
+{label:'Budget',data:[110.2,116.8,121.4,126.0],backgroundColor:C.grey,borderRadius:4,borderSkipped:false},
+{label:'Actual',data:[111.3,118.9,124.7,131.3],backgroundColor:C.blue,borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+}
+if(id==='cash'){
+new Chart(cashCapex,{type:'bar',data:{labels:['Q1','Q2','Q3','Q4'],datasets:[
+{label:'Capex',data:[7.2,8.4,9.1,8.1],backgroundColor:C.purple,borderRadius:4,borderSkipped:false},
+{label:'Depreciation',data:[6.9,7.0,7.1,7.2],backgroundColor:C.grey,borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+}
+if(id==='fleet'){
+new Chart(fleetTrend,{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[
+{label:'Utilisation',yAxisID:'y',data:[79.1,80.2,80.8,81.4,81.9,82.4],borderColor:C.blue,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.blue},
+{label:'Cost/KM',yAxisID:'y1',data:[4.02,3.96,3.91,3.88,3.85,3.81],borderColor:C.orange,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.orange}]},
+options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:{...yGrid,position:'left'},y1:{...yGrid,position:'right',grid:{display:false}}}}});
+}
+if(id==='route'){
+new Chart(routeMargin,{type:'bar',data:{labels:['Dubai-Riyadh','Jebel Ali-AUH','Dubai-Dammam','Sharjah-Muscat','Dubai-Doha','Al Ain-Fuj'],datasets:[{data:[24.1,21.4,19.1,3.2,-4.3,-5.0],backgroundColor:['#30D158','#30D158','#30D158','#FF9F0A','#FF3B30','#FF3B30'],borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:yGrid,y:noGridX}}});
+new Chart(routeLoad,{type:'doughnut',data:{labels:['>85%','70-85%','60-70%','<60%'],datasets:[{data:[7,5,2,4],backgroundColor:[C.green,C.teal,C.orange,C.red],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%'}});
+}
+if(id==='warehouse'){
+new Chart(whCostServe,{type:'bar',data:{labels:['E-commerce','FMCG','Retail','Industrial'],datasets:[
+{label:'Transport',data:[14.2,22.1,28.4,64.2],backgroundColor:C.blue,borderRadius:4,borderSkipped:false},
+{label:'Warehousing',data:[9.8,16.4,20.1,42.8],backgroundColor:C.purple,borderRadius:4,borderSkipped:false},
+{label:'Handling',data:[5.1,9.3,10.7,27.6],backgroundColor:C.orange,borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{...noGridX,stacked:true},y:{...yGrid,stacked:true}}}});
+new Chart(whMix,{type:'doughnut',data:{labels:['Rent (IFRS 16)','Labour','Equipment','Utilities/Other'],datasets:[{data:[38,34,16,12],backgroundColor:[C.teal,C.orange,C.purple,C.grey],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%'}});
+}
+if(id==='capital'){
+new Chart(capRoce,{type:'line',data:{labels:['FY-3','FY-2','FY-1','FY'],datasets:[
+{label:'ROCE',data:[11.8,12.6,13.4,14.2],borderColor:C.blue,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.blue},
+{label:'WACC',data:[9.4,9.2,9.1,9.1],borderColor:C.red,backgroundColor:'transparent',tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,pointBackgroundColor:C.red}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+}
+if(id==='ifrs'){
+new Chart(ifrsLease,{type:'bar',data:{labels:['<1 yr','1-2 yr','2-5 yr','>5 yr'],datasets:[{data:[34.2,38.6,52.1,14.0],backgroundColor:[C.teal,C.blue,C.purple,C.grey],borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:noGridX,y:yGrid}}});
+}
+}
+
+const titles={
+overview:['Overview','Group financial summary, FY illustrative'],
+pnl:['P&L Analysis','Service line profitability and margin bridge'],
+wc:['Working Capital','Receivables, payables and cash conversion'],
+bva:['Budget vs Actual','Variance analysis and forecast accuracy'],
+cash:['Cash Flow','Operating, investing and free cash flow'],
+fleet:['Fleet & Cost per KM','Asset productivity and cost-per-kilometre'],
+route:['Route Profitability','Lane margin and cost-to-serve'],
+warehouse:['Warehousing & Cost-to-Serve','Storage economics and customer profitability'],
+capital:['Capital Returns','ROCE, RONA and DuPont decomposition'],
+ifrs:['IFRS & Compliance','Logistics-specific standards and lease accounting']
+};
+
+function showPage(id,el){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+if(el)el.classList.add('active');
+document.getElementById('pgTitle').textContent=titles[id][0];
+document.getElementById('pgSub').textContent=titles[id][1];
+build(id);
+window.scrollTo(0,0);
+}
+build('overview');
+</script>
+</body>
+</html>
